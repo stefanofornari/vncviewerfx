@@ -106,8 +106,8 @@ public class KeyboardInputListener {
         }
 
         char c = ch.charAt(0);
-        if (c != ' ') {
-            return;
+        if (c != ' ' || downKeySym.containsKey(javafx.scene.input.KeyCode.SPACE)) {
+            return; // KEY_PRESSED has already sent the space
         }
 
         int keysym = 0x20; // XK_space

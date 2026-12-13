@@ -193,6 +193,33 @@ class KeyboardInputListenerSpec {
         verify(vnc).keyEvent(0x41, false);
     }
 
+    // --- SPACE handling ---
+
+    @Test
+    @DisplayName("a space generating both KEY_PRESSED and KEY_TYPED is sent once")
+    void space_pressed_and_typed_is_sent_once() {
+        listener.onKeyPressed(pressed(KeyCode.SPACE, " ", false, false));
+        listener.onKeyTyped(typed(" "));
+
+        verify(vnc).keyEvent(0x20, true);
+    }
+
+    @Test
+    @DisplayName("a space generating only KEY_TYPED is still sent")
+    void space_only_typed_is_sent() {
+        listener.onKeyTyped(typed(" "));
+
+        verify(vnc).keyEvent(0x20, true);
+        verify(vnc).keyEvent(0x20, false);
+    }
+
+    private static KeyEvent typed(String character) {
+        return new KeyEvent(
+            KeyEvent.KEY_TYPED, character, "", KeyCode.UNDEFINED,
+            false, false, false, false
+        );
+    }
+
     private static KeyEvent pressed(KeyCode code, String text, boolean shift, boolean control) {
         return new KeyEvent(
             KeyEvent.KEY_PRESSED, "", text, code,
