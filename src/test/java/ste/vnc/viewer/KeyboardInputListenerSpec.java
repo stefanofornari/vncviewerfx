@@ -152,4 +152,51 @@ class KeyboardInputListenerSpec {
         verify(vnc).keyEvent(0x61, false);
         verify(vnc).keyEvent(0xFFE3, false);
     }
+
+    // --- SHIFT handling ---
+
+    @Test
+    @DisplayName("shifted characters are sent as the keysym of the typed character")
+    void shifted_characters_are_sent_as_the_typed_character() {
+        listener.onKeyPressed(pressed(KeyCode.A, "A", true, false));
+        listener.onKeyPressed(pressed(KeyCode.DIGIT1, "!", true, false));
+
+        verify(vnc).keyEvent(0x41, true); // XK_A
+        verify(vnc).keyEvent(0x21, true); // XK_exclam
+    }
+
+    @Test
+    @DisplayName("Ctrl+Shift+V sends the uppercase keysym although the text is a control character")
+    void ctrl_shift_letter_sends_the_uppercase_keysym() {
+        listener.onKeyPressed(pressed(KeyCode.V, "\u0016", true, true));
+
+        verify(vnc).keyEvent(0x56, true); // XK_V
+    }
+
+    @Test
+    @DisplayName("characters beyond Latin-1 are sent as Unicode keysyms")
+    void characters_beyond_latin1_are_sent_as_unicode_keysyms() {
+        listener.onKeyPressed(pressed(KeyCode.E, "\u20ac", false, false));
+
+        verify(vnc).keyEvent(0x010020AC, true);
+    }
+
+    @Test
+    @DisplayName("releasing SHIFT before the key still releases the keysym that was pressed")
+    void release_uses_the_keysym_sent_on_press() {
+        listener.onKeyPressed(pressed(KeyCode.A, "A", true, false));
+        listener.onKeyReleased(new KeyEvent(
+            KeyEvent.KEY_RELEASED, "", "a", KeyCode.A,
+            false, false, false, false
+        ));
+
+        verify(vnc).keyEvent(0x41, false);
+    }
+
+    private static KeyEvent pressed(KeyCode code, String text, boolean shift, boolean control) {
+        return new KeyEvent(
+            KeyEvent.KEY_PRESSED, "", text, code,
+            shift, control, false, false
+        );
+    }
 }

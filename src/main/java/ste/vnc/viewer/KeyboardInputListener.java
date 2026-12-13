@@ -41,14 +41,9 @@ public class KeyboardInputListener {
         if (e.getCode() == javafx.scene.input.KeyCode.SPACE) {
             e.consume();
         }
-        int keysym = eventBridge.keyCodeToKeysym(e.getCode());
+        final int keysym = keysymFor(e);
         if (keysym == 0) {
-            // Fallback to text representation for keys we don't map explicitly.
-            String text = e.getText();
-            if (text == null || text.isEmpty()) {
-                return;
-            }
-            keysym = text.charAt(0);
+            return;
         }
 
         downKeySym.put(e.getCode(), keysym);
@@ -58,6 +53,34 @@ public class KeyboardInputListener {
         }
 
         e.consume();
+    }
+
+    /**
+     * Returns the keysym to send for a key press, or 0 if there is none.
+     *
+     * <p>For character keys the keysym must be the one of the character being
+     * typed ({@code A}, {@code !}), not the one printed on the key: the VNC
+     * server adjusts its own SHIFT state to produce exactly the keysym it
+     * receives.</p>
+     */
+    private int keysymFor(final KeyEvent e) {
+        final int keysym = eventBridge.keyCodeToKeysym(e.getCode());
+        if (keysym > 0x7E) {
+            return keysym; // function, navigation and modifier keys
+        }
+
+        final String text = e.getText();
+        if (text != null && !text.isEmpty() && !Character.isISOControl(text.codePointAt(0))) {
+            final int c = text.codePointAt(0);
+            return (c <= 0xFF) ? c : 0x01000000 | c; // X11 Unicode keysyms
+        }
+
+        // No usable text, e.g. Ctrl+Shift+V
+        if (e.isShiftDown() && keysym >= 'a' && keysym <= 'z') {
+            return Character.toUpperCase(keysym);
+        }
+
+        return keysym;
     }
 
     public void onKeyReleased(KeyEvent e) {

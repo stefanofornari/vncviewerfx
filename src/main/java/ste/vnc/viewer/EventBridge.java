@@ -104,20 +104,8 @@ public class EventBridge {
    *
    * <p>Non-printable keys (arrows, function keys, modifiers, etc.) use a
    * hardcoded X11 keysym table. Printable characters (A-Z, 0-9) are mapped
-   * to their unshifted X11 keysyms here so that key combinations involving
-   * modifiers (e.g. Ctrl+V) work correctly. In the VNC RFB protocol the
-   * modifier state is transmitted via separate modifier key down/up events;
-   * the keysym carried by the key event should be the unshifted keysym
-   * (e.g. XK_a = 0x61). The remote X server then applies the active
-   * modifier state to derive the final character.
-   *
-   * <p>We intentionally do NOT rely on {@code KeyEvent.getText()} for
-   * printable keys because JavaFX returns an empty string for
-   * {@code KEY_PRESSED} events when a modifier such as Ctrl is held,
-   * which would silently drop key-combination events. The
-   * {@code KeyEvent.getText()} fallback in
-   * {@link KeyboardInputListener} is retained only as a safety net for
-   * keys not explicitly mapped here.
+   * to their unshifted X11 keysyms, which {@link KeyboardInputListener} uses
+   * only when the event carries no printable text (e.g. Ctrl+V).
    */
   public int keyCodeToKeysym(javafx.scene.input.KeyCode keyCode) {
     // Map JavaFX KeyCode to X11 keysyms.
@@ -160,8 +148,6 @@ public class EventBridge {
 //      case SUPER_R: return 0xFFEC;
       case CONTEXT_MENU: return 0xFF67;
       // Printable characters: unshifted X11 keysyms.
-      // The VNC protocol communicates modifier state via separate modifier
-      // key events, so the keysym here is always the unshifted form.
       case A: return 0x61;
       case B: return 0x62;
       case C: return 0x63;
