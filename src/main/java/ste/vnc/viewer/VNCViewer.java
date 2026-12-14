@@ -228,6 +228,12 @@ public class VNCViewer extends ScrollPane {
         }
     }
 
+    public void handleInputMethodText(javafx.scene.input.InputMethodEvent e) {
+        if ((keyboardListener != null) && (connected.get())) {
+            keyboardListener.onInputMethodText(e);
+        }
+    }
+
     public void start() {
         final URI uri = this.uri.get();
         controller.vnc.connect(uri.getHost(), uri.getPort());

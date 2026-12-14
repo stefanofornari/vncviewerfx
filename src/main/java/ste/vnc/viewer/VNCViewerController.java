@@ -26,6 +26,7 @@ import javafx.fxml.FXML;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.KeyEvent;
 import javafx.util.Duration;
 
@@ -145,6 +146,10 @@ public class VNCViewerController {
         });
         viewer.addEventFilter(KeyEvent.KEY_TYPED, e -> {
             viewer.handleKeyTyped(e);
+            e.consume();
+        });
+        viewer.addEventFilter(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, e -> {
+            viewer.handleInputMethodText(e);
             e.consume();
         });
 

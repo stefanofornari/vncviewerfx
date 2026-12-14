@@ -25,12 +25,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 
+import java.util.List;
+import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.KeyCode;
+import org.mockito.InOrder;
 import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 
 class KeyboardInputListenerSpec {
 
@@ -211,6 +213,35 @@ class KeyboardInputListenerSpec {
 
         verify(vnc).keyEvent(0x20, true);
         verify(vnc).keyEvent(0x20, false);
+    }
+
+    // --- input method text ---
+
+    @Test
+    @DisplayName("text committed by an input method is typed on the server")
+    void input_method_text_is_typed() {
+        listener.onInputMethodText(committed("\u00e8\u20ac"));
+
+        final InOrder order = inOrder(vnc);
+        order.verify(vnc).keyEvent(0xE8, true);
+        order.verify(vnc).keyEvent(0xE8, false);
+        order.verify(vnc).keyEvent(0x010020AC, true);
+        order.verify(vnc).keyEvent(0x010020AC, false);
+        order.verifyNoMoreInteractions();
+    }
+
+    @Test
+    @DisplayName("text still being composed is not sent")
+    void composing_text_is_not_sent() {
+        listener.onInputMethodText(committed(""));
+
+        verify(vnc, never()).keyEvent(anyInt(), anyBoolean());
+    }
+
+    private static InputMethodEvent committed(String text) {
+        return new InputMethodEvent(
+            InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, List.of(), text, 0
+        );
     }
 
     private static KeyEvent typed(String character) {

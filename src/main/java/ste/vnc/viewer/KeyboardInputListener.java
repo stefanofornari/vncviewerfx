@@ -19,6 +19,7 @@ package ste.vnc.viewer;
 
 import java.util.HashMap;
 import java.util.Map;
+import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.KeyEvent;
 
 /**
@@ -71,8 +72,7 @@ public class KeyboardInputListener {
 
         final String text = e.getText();
         if (text != null && !text.isEmpty() && !Character.isISOControl(text.codePointAt(0))) {
-            final int c = text.codePointAt(0);
-            return (c <= 0xFF) ? c : 0x01000000 | c; // X11 Unicode keysyms
+            return toKeysym(text.codePointAt(0));
         }
 
         // No usable text, e.g. Ctrl+Shift+V
@@ -117,6 +117,27 @@ public class KeyboardInputListener {
         }
 
         e.consume();
+    }
+
+    /**
+     * Types the text committed by an input method. Some hosts, such as a
+     * {@code JFXPanel} with IBus, deliver characters like {@code é} only this
+     * way, without any key event.
+     */
+    public void onInputMethodText(InputMethodEvent e) {
+        if (connection != null) {
+            e.getCommitted().codePoints()
+                .filter(c -> !Character.isISOControl(c))
+                .forEach(c -> {
+                    connection.keyEvent(toKeysym(c), true);
+                    connection.keyEvent(toKeysym(c), false);
+                });
+        }
+        e.consume();
+    }
+
+    private static int toKeysym(final int codePoint) {
+        return (codePoint <= 0xFF) ? codePoint : 0x01000000 | codePoint; // X11 Unicode keysyms
     }
 
     /**
