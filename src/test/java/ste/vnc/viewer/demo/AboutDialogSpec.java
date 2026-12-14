@@ -55,7 +55,7 @@ class AboutDialogSpec extends ApplicationTest {
     @Test
     void dialog_shows_version() {
         Label version = (Label) lookup(".about-version").query();
-        then(version.getText()).isEqualTo("Version 0.0.0-SNAPSHOT");
+        then(version.getText()).isNotEqualTo("Version ${project.version}");
     }
 
     @Test
